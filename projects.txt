@@ -1,0 +1,7 @@
+# label            path (relative to $HOME)
+truering           Documents/truering
+truering-main      Documents/truering-main
+leadcircuit        Documents/leadcircuit
+readmaxxing-web    Documents/readmaxxing-web
+readmaxxing-ios    Documents/speedreadapp-main
+privet-mary        Documents/privet-mary-app

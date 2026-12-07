@@ -1,13 +1,65 @@
 #!/usr/bin/env bash
-# Add my agent guardrails to a repo: project CLAUDE.md/AGENTS.md, a guard hook, permissions.
-# Never overwrites existing files. Usage: agents-init <repo-path>
+# Set up a repo for agent work. Safe to re-run; never overwrites your files.
+#   - CLAUDE.md / AGENTS.md: repo commands auto-detected from package.json (only if missing or still the template)
+#   - .claude/agents + .claude/commands: the roles and /verify /review, versioned WITH the repo for the team
+#   - .claude/settings.json: guard hook + deny rules MERGED into existing settings
+#   - .claude/release.md: release config for the releaser
+# Usage: agents-init <repo-path>            first-time setup
+#        agents-init --update <repo-path>   refresh roles/commands/hook to the latest agent-setup version
+#                                           (never touches CLAUDE.md, AGENTS.md, settings.json, release.md)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-REPO="$(cd "${1:?usage: agents-init <repo-path>}" && pwd)"
-copy() { if [ -e "$2" ]; then echo "  keep $2 (exists)"; else mkdir -p "$(dirname "$2")"; cp "$1" "$2"; echo "  add  $2"; fi; }
-copy "$ROOT/templates/project-CLAUDE.md"   "$REPO/CLAUDE.md"
-copy "$ROOT/templates/project-CLAUDE.md"   "$REPO/AGENTS.md"
-copy "$ROOT/templates/settings.json"       "$REPO/.claude/settings.json"
-copy "$ROOT/claude/hooks/guard.sh"         "$REPO/.claude/hooks/guard.sh"
-chmod +x "$REPO/.claude/hooks/guard.sh"
-echo "Done. Commit .claude/ and CLAUDE.md so the whole team gets the same guardrails."
+UPDATE=0; if [ "${1:-}" = "--update" ]; then UPDATE=1; shift; fi
+REPO="$(cd "${1:?usage: agents-init [--update] <repo-path>}" && pwd)"
+VERSION="$(git -C "$ROOT" describe --tags --always 2>/dev/null || echo dev)"
+MARK='<!-- agent-setup template -->'
+
+copy() { if [ -e "$2" ]; then echo "  keep  ${2#$REPO/}"; else mkdir -p "$(dirname "$2")"; cp "$1" "$2"; echo "  add   ${2#$REPO/}"; fi; }
+# managed files (roles, commands, hook): overwritten on --update so the team gets central improvements
+managed() { if [ -e "$2" ] && [ "$UPDATE" = 0 ]; then echo "  keep  ${2#$REPO/}"; return; fi
+  mkdir -p "$(dirname "$2")"; cp "$1" "$2"; echo "  $([ "$UPDATE" = 1 ] && echo sync || echo add)  ${2#$REPO/}"; }
+
+project_md() {
+  local name; name="$(basename "$REPO")"
+  local scripts="- (no package.json scripts found: add your commands)"
+  if [ -f "$REPO/package.json" ]; then
+    scripts="$(node -e 'const s=require(process.argv[1]).scripts||{};const pm=require("fs").existsSync(process.argv[2]+"/pnpm-lock.yaml")?"pnpm":"npm";for(const k of Object.keys(s))console.log(`- \`${pm} ${k==="test"||k==="start"?k:"run "+k}\`: ${s[k]}`)' "$REPO/package.json" "$REPO")"
+  fi
+  cat <<MD
+$MARK
+# $name: notes for agents
+
+The working agreement and roles (planner, implementer, reviewer, verifier, releaser) come from
+agent-setup (global ~/.claude and this repo's .claude/). This file is only what's specific to THIS repo.
+
+## Commands
+$scripts
+
+## Layout
+$(cd "$REPO" && ls -d */ 2>/dev/null | grep -v node_modules | sed 's|/$||; s|^|- `|; s|$|/`|' | head -15)
+
+## Conventions
+<!-- error handling style, where state lives, naming, test style: fill in as you learn the repo -->
+
+## Don't touch
+<!-- generated files, migrations, vendored code -->
+MD
+}
+
+for f in CLAUDE.md AGENTS.md; do
+  # write only if missing, or still the old empty v1 template (never touch a file you've edited)
+  if [ ! -e "$REPO/$f" ] || grep -q '# Project notes for agents' "$REPO/$f"; then
+    project_md > "$REPO/$f"; echo "  write $f (auto-detected commands)"
+  else
+    echo "  keep  $f (yours)"
+  fi
+done
+
+for f in "$ROOT"/claude/agents/*.md;   do managed "$f" "$REPO/.claude/agents/$(basename "$f")"; done
+for f in "$ROOT"/claude/commands/*.md; do managed "$f" "$REPO/.claude/commands/$(basename "$f")"; done
+managed "$ROOT/claude/hooks/guard.sh" "$REPO/.claude/hooks/guard.sh"; chmod +x "$REPO/.claude/hooks/guard.sh"
+echo "$VERSION" > "$REPO/.claude/agent-setup.version"
+copy "$ROOT/templates/release.md"  "$REPO/.claude/release.md"
+node "$ROOT/bin/lib-merge-settings.mjs" "$REPO/.claude/settings.json" "$ROOT/templates/settings.json"
+
+echo "Done. Review, then: git add CLAUDE.md AGENTS.md .claude && git commit -m 'chore: agent setup'"

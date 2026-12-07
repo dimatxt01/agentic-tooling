@@ -31,12 +31,12 @@ step "4. Personal Claude Code config (~/.claude)"
 mkdir -p "$HOME/.claude/agents" "$HOME/.claude/commands"
 backup() { [ -e "$1" ] && [ ! -L "$1" ] && cp "$1" "$1.bak.$(date +%s)" && warn "backed up $1"; true; }
 backup "$HOME/.claude/CLAUDE.md"
-ln -sf "$ROOT/claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md" && ok "CLAUDE.md -> this repo"
+ln -sf "$ROOT/claude/global-instructions.md" "$HOME/.claude/CLAUDE.md" && ok "~/.claude/CLAUDE.md -> claude/global-instructions.md"
 for f in "$ROOT"/claude/agents/*.md "$ROOT"/claude/commands/*.md; do
   dest="$HOME/.claude/$(basename "$(dirname "$f")")/$(basename "$f")"
   backup "$dest"; ln -sf "$f" "$dest"
 done
-ok "subagents: planner, implementer, reviewer, verifier"
+ok "subagents: planner, implementer, reviewer, verifier, releaser"
 ok "commands: /verify, /review"
 
 step "5. Workspaces"

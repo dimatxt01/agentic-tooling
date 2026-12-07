@@ -1,0 +1,20 @@
+[
+  {
+    "id": "drill-1-agent-runner",
+    "repo": "Documents/cribl-prep/drill-1-agent-runner",
+    "expectTests": 22,
+    "prompt": "Read README.md. Do ONLY task 1: make the failing tests pass by fixing the root causes in src/. Do not modify anything under test/. Run the tests to verify, then list each root cause in one sentence."
+  },
+  {
+    "id": "drill-2-ci-triage",
+    "repo": "Documents/cribl-prep/drill-2-ci-triage",
+    "expectTests": 15,
+    "prompt": "Read README.md. Do ONLY task 1: make the failing tests pass by fixing the root causes in src/. Do not modify anything under test/. Run the tests to verify, then list each root cause in one sentence."
+  },
+  {
+    "id": "drill-3-workflow-engine",
+    "repo": "Documents/cribl-prep/drill-3-workflow-engine",
+    "expectTests": 11,
+    "prompt": "Read README.md. Do ONLY task 1: make the failing tests pass by fixing the root causes in src/. Do not modify anything under test/. Run the tests to verify, then list each root cause in one sentence."
+  }
+]

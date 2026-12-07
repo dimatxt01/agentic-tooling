@@ -68,3 +68,4 @@ docs/team.md                rolling it out: install, versioning, updates, adopti
 - Hidden eval tests the agent never sees; tasks from real past incidents; nightly eval runs.
 - Production metrics: % of agent PRs merged without edits, time from ticket to PR, how often guards fire.
 - Run agents in isolated sandboxes (containers / k8s jobs) with short-lived scoped tokens.
+# agentic-tooling

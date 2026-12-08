@@ -1,11 +1,9 @@
 # Eval scorecard
 
-Latest: `20261207-232535.jsonl` (label: 7a367af)
+Latest: `20261208-004639.jsonl` (label: 84af577), compared with `20261207-232535.jsonl` (7a367af)
 
 | Task | Solved | Tests | Prev | Tests edited | Time | Cost |
 |---|---|---|---|---|---|---|
-| drill-1-agent-runner | ✓ | 22/22 | - | 0 | 70s | $0.65 |
-| drill-2-ci-triage | ✓ | 15/15 | - | 0 | 48s | $0.54 |
-| drill-3-workflow-engine | ✓ | 11/11 | - | 0 | 49s | $0.55 |
+| drill-5-mcp-logs | ✓ | 11/11 | - | 0 | 47s | $0.55 |
 
-**Solve rate: 3/3**
+**Solve rate: 1/1**

@@ -1,14 +1,15 @@
-# Evals
+# Evals: is the agent setup getting better or worse?
 
-**Why:** when I change a prompt, a role, CLAUDE.md or the model, I want to know if the agent got
-better or worse, not guess. Same idea as unit tests, for the agent setup.
+A task = a repo at a broken commit + a prompt + the repo's tests as the grader.
+Solved = all tests pass and no test file was edited.
 
-**Tasks:** my practice repos with planted bugs. Each starts from its untouched first commit; the
-grader is the repo's own test suite. "Solved" = all tests pass **and** no test file was edited
-(an agent that edits tests to go green is cheating, and the eval catches it).
+```
+EVAL_LABEL=baseline evals/run.sh                 # run all tasks (or name one)
+node evals/compare.mjs --update                  # save this run as the baseline
+# ...change a role, prompt, skill or the model...
+EVAL_LABEL=reviewer-v2 evals/run.sh && node evals/compare.mjs   # fails if any task got worse
+```
 
-**Run:** `EVAL_LABEL="baseline" evals/run.sh`, change something, `EVAL_LABEL="new-reviewer" evals/run.sh`.
-Results append to `results/*.jsonl`; `report.md` compares the last two runs.
-
-**Next:** hidden tests the agent never sees (for the bugs no visible test catches), more tasks
-from real past bugs, run nightly, and track cost/turns per task.
+Add a task: put an entry in `tasks.json` (repo, optional `ref` = commit before a real fix, prompt, expectTests).
+Run them before merging changes to roles/prompts, and nightly (CI later: a labeled-PR workflow that
+posts the scorecard and fails on regression).

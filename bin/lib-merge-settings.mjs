@@ -1,20 +1,26 @@
 // Merge agent-setup's guardrails into an existing .claude/settings.json without losing anything.
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const [target, template] = process.argv.slice(2);
 const add = JSON.parse(readFileSync(template, 'utf8'));
 const cur = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')) : {};
 const changes = [];
 
 cur.permissions ??= {};
-const deny = new Set(cur.permissions.deny ?? []);
-for (const rule of add.permissions.deny) if (!deny.has(rule)) { deny.add(rule); changes.push(`deny ${rule}`); }
-cur.permissions.deny = [...deny];
+for (const kind of ['allow', 'ask', 'deny']) {
+  const set = new Set(cur.permissions[kind] ?? []);
+  for (const rule of add.permissions[kind] ?? []) if (!set.has(rule)) { set.add(rule); changes.push(`${kind} ${rule}`); }
+  if (set.size) cur.permissions[kind] = [...set];
+}
 
 cur.hooks ??= {};
 cur.hooks.PreToolUse ??= [];
-const guardCmd = add.hooks.PreToolUse[0].hooks[0].command;
-const hasGuard = JSON.stringify(cur.hooks.PreToolUse).includes('guard.sh');
-if (!hasGuard) { cur.hooks.PreToolUse.push(add.hooks.PreToolUse[0]); changes.push(`hook ${guardCmd}`); }
+for (const entry of add.hooks.PreToolUse) {
+  const script = entry.hooks[0].command.split('/').pop().replace(/"/g, '');
+  if (!JSON.stringify(cur.hooks.PreToolUse).includes(script)) {
+    cur.hooks.PreToolUse.push(entry);
+    changes.push(`hook ${script}`);
+  }
+}
 
 writeFileSync(target, JSON.stringify(cur, null, 2) + '\n');
-console.log(changes.length ? `  merge ${target}: ${changes.join(', ')}` : `  keep ${target} (already has guardrails)`);
+console.log(changes.length ? `  merge .claude/settings.json: ${changes.join(', ')}` : `  keep  .claude/settings.json (already has guardrails)`);

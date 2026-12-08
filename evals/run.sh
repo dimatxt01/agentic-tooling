@@ -7,6 +7,7 @@
 #
 # Usage: evals/run.sh [task-id ...]        (default: all tasks)
 #        EVAL_LABEL="reviewer-v2" evals/run.sh
+#        EVAL_TASKS_ROOT=./tasks evals/run.sh   (CI: tasks as plain folders, see evals/export-tasks.sh)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TASKS="$ROOT/evals/tasks.json"
@@ -15,12 +16,25 @@ LABEL="${EVAL_LABEL:-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo
 ids=("$@"); [ ${#ids[@]} -eq 0 ] && ids=($(node -e 'for (const t of require(process.argv[1])) console.log(t.id)' "$TASKS"))
 
 for id in "${ids[@]}"; do
-  task() { node -e 'const t=require(process.argv[1]).find(x=>x.id===process.argv[2]); if(!t) process.exit(1); console.log(t[process.argv[3]])' "$TASKS" "$id" "$1"; }
-  repo="$HOME/$(task repo)"; prompt="$(task prompt)"; expect="$(task expectTests)"
-  starter="$(git -C "$repo" rev-list --max-parents=0 HEAD | tail -1)"
+
+  task() { node -e 'const t=require(process.argv[1]).find(x=>x.id===process.argv[2]); if(!t) process.exit(1); console.log(t[process.argv[3]] ?? "")' "$TASKS" "$id" "$1"; }
+  prompt="$(task prompt)"; expect="$(task expectTests)"
   wt="$(mktemp -d)/$id"
+  if [ -n "${EVAL_TASKS_ROOT:-}" ]; then
+    # CI mode: tasks are plain folders (the starter state) in a tasks repo: <root>/<task-id>/
+    src="$EVAL_TASKS_ROOT/$id"
+    [ -d "$src" ] || { echo "▶ $id  missing $src"; continue; }
+    cp -R "$src" "$wt" && rm -rf "$wt/.git" "$wt/node_modules"
+    git -C "$wt" init -q && git -C "$wt" add -A && git -C "$wt" -c user.email=eval@local -c user.name=eval commit -qm starter
+    starter="$(git -C "$wt" rev-parse HEAD)"; repo=""
+  else
+    # local mode: a git repo on this machine, worktree at `ref` (default: its first commit)
+    repo="$HOME/$(task repo)"
+    ref="$(task ref)"; [ -z "$ref" ] && ref="$(git -C "$repo" rev-list --max-parents=0 HEAD | tail -1)"
+    starter="$(git -C "$repo" rev-parse "$ref")"
+    git -C "$repo" worktree add --detach "$wt" "$starter" >/dev/null 2>&1 || { echo "▶ $id  worktree failed"; continue; }
+  fi
   echo "▶ $id  (starter ${starter:0:7})"
-  git -C "$repo" worktree add --detach "$wt" "$starter" >/dev/null 2>&1 || { echo "  worktree failed"; continue; }
   (cd "$wt" && npm ci --silent >/dev/null 2>&1)
 
   start=$(date +%s)
@@ -47,7 +61,7 @@ for id in "${ids[@]}"; do
     console.log(`  ${row.solved?"✓":"✗"} ${passed}/${total} tests, ${changed} src files, ${tampered} test files touched, ${secs}s, $${row.costUsd??"?"}`);
   ' "$wt" "$id" "$LABEL" "$secs" "$tampered" "$changed" "$expect" "$OUT"
 
-  git -C "$repo" worktree remove --force "$wt" >/dev/null 2>&1
+  [ -n "$repo" ] && git -C "$repo" worktree remove --force "$wt" >/dev/null 2>&1
 done
 
 node "$ROOT/evals/report.mjs"

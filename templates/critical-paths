@@ -1,0 +1,12 @@
+# Critical paths: any agent edit here stops and asks a human (enforced by .claude/hooks/critical-paths.sh).
+# One glob per line, relative to the repo root. * matches across folders.
+# Keep this list short and explicit: money movement, auth, security, data deletion, deploy config.
+#
+# src/payments/*
+# src/auth/*
+# src/**/migrations/*
+# infra/*
+# .github/workflows/*
+.claude/critical-paths
+.claude/settings.json
+.claude/hooks/*

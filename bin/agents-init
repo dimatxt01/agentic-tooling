@@ -57,7 +57,11 @@ done
 
 for f in "$ROOT"/claude/agents/*.md;   do managed "$f" "$REPO/.claude/agents/$(basename "$f")"; done
 for f in "$ROOT"/claude/commands/*.md; do managed "$f" "$REPO/.claude/commands/$(basename "$f")"; done
-managed "$ROOT/claude/hooks/guard.sh" "$REPO/.claude/hooks/guard.sh"; chmod +x "$REPO/.claude/hooks/guard.sh"
+for d in "$ROOT"/claude/skills/*/; do managed "$d/SKILL.md" "$REPO/.claude/skills/$(basename "$d")/SKILL.md"; done
+managed "$ROOT/claude/hooks/guard.sh" "$REPO/.claude/hooks/guard.sh"
+managed "$ROOT/claude/hooks/critical-paths.sh" "$REPO/.claude/hooks/critical-paths.sh"
+chmod +x "$REPO"/.claude/hooks/*.sh
+copy "$ROOT/templates/critical-paths" "$REPO/.claude/critical-paths"
 echo "$VERSION" > "$REPO/.claude/agent-setup.version"
 copy "$ROOT/templates/release.md"  "$REPO/.claude/release.md"
 node "$ROOT/bin/lib-merge-settings.mjs" "$REPO/.claude/settings.json" "$ROOT/templates/settings.json"

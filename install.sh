@@ -23,4 +23,6 @@ for f in "$ROOT"/claude/agents/*.md;   do link "$f" "$HOME/.claude/agents/$(base
 for f in "$ROOT"/claude/commands/*.md; do link "$f" "$HOME/.claude/commands/$(basename "$f")"; done
 for d in "$ROOT"/claude/skills/*/;     do link "${d%/}" "$HOME/.claude/skills/$(basename "$d")"; done
 ok "working agreement, $(ls "$ROOT/claude/agents" | wc -l | tr -d ' ') roles, $(ls "$ROOT/claude/commands" | wc -l | tr -d ' ') commands, $(ls "$ROOT/claude/skills" | wc -l | tr -d ' ') skills"
-echo "Done. Next: bin/agents-init <repo>"
+case ":$PATH:" in *":$ROOT/bin:"*) ok "agentic is on your PATH" ;;
+  *) warn "add to ~/.zshrc:  export PATH=\"$ROOT/bin:\$PATH\"   (then: source ~/.zshrc)" ;; esac
+echo "Done. Next: agentic init <repo>"

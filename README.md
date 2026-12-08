@@ -1,13 +1,22 @@
-# agent-setup
+# agentic-tooling
 
 One versioned repo for how I (and a team) work with coding agents: a working agreement, roles,
 commands, team skills, and guardrails that are enforced by the harness, not by prompts.
 
 ## Quick start
 ```
-./install.sh                      # personal: link everything into ~/.claude
-bin/agents-init ~/code/my-repo    # per repo: roles, commands, skills, guardrails, repo notes
-cd ~/code/my-repo && claude       # then: /plan <task>
+./install.sh                     # once: links everything into ~/.claude and puts `agentic` on your PATH
+agentic init ~/code/my-repo      # per repo: roles, commands, skills, guardrails, repo notes
+cd ~/code/my-repo && claude      # then: /plan <task>
+```
+
+## The `agentic` command
+```
+agentic install          personal setup (same as ./install.sh)
+agentic init <repo>      set up a repo: never overwrites your files, merges settings
+agentic update <repo>    refresh a repo's roles/commands/skills/hooks to the latest version
+agentic test             all free checks (what CI runs)
+agentic eval [task]      run the agent evals; then `node evals/compare.mjs`
 ```
 
 ## What you get
@@ -33,18 +42,14 @@ cd ~/code/my-repo && claude       # then: /plan <task>
 
 **Evals** (`evals/`): run the agent on known bugs, grade with tests, fail on regression. See `evals/README.md`.
 
-## agents-init
-```
-bin/agents-init <repo>            # first time: never overwrites your files, merges settings
-bin/agents-init --update <repo>   # refresh roles/commands/skills/hooks to the latest version
-```
+## Per repo
 Writes `AGENTS.md` + `CLAUDE.md` (repo commands auto-detected) only if missing. Fill in
 `.claude/critical-paths` and `.claude/release.md` per repo.
 
 ## Layout
 ```
 install.sh                    personal setup
-bin/agents-init               repo setup / update
+bin/agentic                   the CLI: install / init / update / test / eval
 claude/working-agreement.md   the loop + rules (-> ~/.claude/CLAUDE.md)
 claude/agents/                5 roles
 claude/commands/              5 commands

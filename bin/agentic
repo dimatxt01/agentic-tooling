@@ -1,18 +1,24 @@
 #!/usr/bin/env bash
-# Set up a repo for agent work. Safe to re-run; never overwrites your files.
-#   - CLAUDE.md / AGENTS.md: repo commands auto-detected from package.json (only if missing or still the template)
-#   - .claude/agents + .claude/commands: the roles and /verify /review, versioned WITH the repo for the team
-#   - .claude/settings.json: guard hook + deny rules MERGED into existing settings
-#   - .claude/release.md: release config for the releaser
-# Usage: agents-init <repo-path>            first-time setup
-#        agents-init --update <repo-path>   refresh roles/commands/hook to the latest agent-setup version
-#                                           (never touches CLAUDE.md, AGENTS.md, settings.json, release.md)
+# agentic: one command for everything in agentic-tooling.
+#   agentic install            personal setup: link working agreement, roles, commands, skills into ~/.claude
+#   agentic init <repo>        set up a repo (never overwrites your files, merges settings)
+#   agentic update <repo>      refresh a repo's roles/commands/skills/hooks to the latest version
+#   agentic test               run all free checks (what CI runs)
+#   agentic eval [task...]     run agent evals, then: node evals/compare.mjs
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-UPDATE=0; if [ "${1:-}" = "--update" ]; then UPDATE=1; shift; fi
-REPO="$(cd "${1:?usage: agents-init [--update] <repo-path>}" && pwd)"
+ROOT="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)"
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  install) exec "$ROOT/install.sh" ;;
+  test)    exec "$ROOT/test.sh" ;;
+  eval)    exec "$ROOT/evals/run.sh" "$@" ;;
+  init)    UPDATE=0 ;;
+  update)  UPDATE=1 ;;
+  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+REPO="$(cd "${1:?usage: agentic $cmd <repo-path>}" && pwd)"
 VERSION="$(git -C "$ROOT" describe --tags --always 2>/dev/null || echo dev)"
-MARK='<!-- agent-setup template -->'
+MARK='<!-- agentic-tooling template -->'
 
 copy() { if [ -e "$2" ]; then echo "  keep  ${2#$REPO/}"; else mkdir -p "$(dirname "$2")"; cp "$1" "$2"; echo "  add   ${2#$REPO/}"; fi; }
 # managed files (roles, commands, hook): overwritten on --update so the team gets central improvements
@@ -30,7 +36,7 @@ $MARK
 # $name: notes for agents
 
 The working agreement and roles (planner, implementer, reviewer, verifier, releaser) come from
-agent-setup (global ~/.claude and this repo's .claude/). This file is only what's specific to THIS repo.
+agentic-tooling (global ~/.claude and this repo's .claude/). This file is only what's specific to THIS repo.
 
 ## Commands
 $scripts
@@ -62,8 +68,8 @@ managed "$ROOT/claude/hooks/guard.sh" "$REPO/.claude/hooks/guard.sh"
 managed "$ROOT/claude/hooks/critical-paths.sh" "$REPO/.claude/hooks/critical-paths.sh"
 chmod +x "$REPO"/.claude/hooks/*.sh
 copy "$ROOT/templates/critical-paths" "$REPO/.claude/critical-paths"
-echo "$VERSION" > "$REPO/.claude/agent-setup.version"
+echo "$VERSION" > "$REPO/.claude/agentic-tooling.version"
 copy "$ROOT/templates/release.md"  "$REPO/.claude/release.md"
 node "$ROOT/bin/lib-merge-settings.mjs" "$REPO/.claude/settings.json" "$ROOT/templates/settings.json"
 
-echo "Done. Review, then: git add CLAUDE.md AGENTS.md .claude && git commit -m 'chore: agent setup'"
+echo "Done. Review, then: git add CLAUDE.md AGENTS.md .claude && git commit -m 'chore: agentic-tooling'"

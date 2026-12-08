@@ -1,4 +1,4 @@
-<!-- agent-setup: release config for the releaser subagent. Fill in real commands. -->
+<!-- agentic-tooling: release config for the releaser subagent. Fill in real commands. -->
 # Release config
 
 verify:     npm run typecheck && npm test

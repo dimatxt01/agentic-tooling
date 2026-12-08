@@ -7,6 +7,6 @@ for f in "$ROOT"/claude/agents/*.md;            do need "$f" '^name:'; need "$f"
 for f in "$ROOT"/claude/commands/*.md;          do [ "$(basename "$f")" = review.md ] || [ "$(basename "$f")" = verify.md ] || need "$f" '^description:'; done
 for f in "$ROOT"/claude/skills/*/SKILL.md;      do need "$f" '^name:'; need "$f" '^description:'; done
 for f in "$ROOT"/templates/*.json "$ROOT"/evals/tasks.json; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$f" || { echo "FAIL $f: invalid JSON"; fail=1; }; done
-bash -n "$ROOT"/install.sh "$ROOT"/bin/agents-init "$ROOT"/evals/run.sh "$ROOT"/claude/hooks/*.sh || fail=1
+bash -n "$ROOT"/install.sh "$ROOT"/bin/agentic "$ROOT"/evals/run.sh "$ROOT"/claude/hooks/*.sh || fail=1
 [ $fail = 0 ] && echo "config OK: $(ls "$ROOT"/claude/agents | wc -l | tr -d ' ') roles, $(ls "$ROOT"/claude/commands | wc -l | tr -d ' ') commands, $(ls -d "$ROOT"/claude/skills/*/ | wc -l | tr -d ' ') skills"
 exit $fail

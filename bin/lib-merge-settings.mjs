@@ -1,4 +1,4 @@
-// Merge agent-setup's guardrails into an existing .claude/settings.json without losing anything.
+// Merge agentic-tooling's guardrails into an existing .claude/settings.json without losing anything.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const [target, template] = process.argv.slice(2);
 const add = JSON.parse(readFileSync(template, 'utf8'));

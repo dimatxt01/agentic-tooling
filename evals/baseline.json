@@ -1,0 +1,20 @@
+{
+  "drill-1-agent-runner": {
+    "passed": 22,
+    "total": 22,
+    "solved": true,
+    "label": "7a367af"
+  },
+  "drill-2-ci-triage": {
+    "passed": 15,
+    "total": 15,
+    "solved": true,
+    "label": "7a367af"
+  },
+  "drill-3-workflow-engine": {
+    "passed": 11,
+    "total": 11,
+    "solved": true,
+    "label": "7a367af"
+  }
+}

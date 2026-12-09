@@ -63,7 +63,9 @@ done
 
 for f in "$ROOT"/claude/agents/*.md;   do managed "$f" "$REPO/.claude/agents/$(basename "$f")"; done
 for f in "$ROOT"/claude/commands/*.md; do managed "$f" "$REPO/.claude/commands/$(basename "$f")"; done
-for d in "$ROOT"/claude/skills/*/; do managed "$d/SKILL.md" "$REPO/.claude/skills/$(basename "$d")/SKILL.md"; done
+# every git-tracked file of each skill (references/, scripts/), never untracked junk like .DS_Store or *.backup
+skill_files="$(git -C "$ROOT" ls-files -- claude/skills)"
+while IFS= read -r f; do managed "$ROOT/$f" "$REPO/.claude/skills/${f#claude/skills/}"; done <<< "$skill_files"
 managed "$ROOT/claude/hooks/guard.sh" "$REPO/.claude/hooks/guard.sh"
 managed "$ROOT/claude/hooks/critical-paths.sh" "$REPO/.claude/hooks/critical-paths.sh"
 chmod +x "$REPO"/.claude/hooks/*.sh

@@ -33,7 +33,7 @@ agentic eval [task]      run the agent evals; then `node evals/compare.mjs`
 
 **Commands** (`claude/commands/`): `/plan <task>` · `/investigate <bug>` · `/review` · `/verify` · `/ship` (review → verify → commit → draft PR)
 
-**Skills** (`claude/skills/`): team know-how loaded when relevant: `root-cause-debugging`, `agent-tool-design`.
+**Skills** (`claude/skills/`): team know-how loaded when relevant: `root-cause-debugging`, `agent-tool-design`, `anti-slop` (vendored, see its `SOURCE.md`).
 
 **Guardrails** (per repo, in `.claude/`):
 - `settings.json`: allow tests/diffs, ask before push/install, deny secrets/force-push/publish (deny always wins)
@@ -53,7 +53,7 @@ bin/agentic                   the CLI: install / init / update / test / eval
 claude/working-agreement.md   the loop + rules (-> ~/.claude/CLAUDE.md)
 claude/agents/                5 roles
 claude/commands/              5 commands
-claude/skills/                2 team skills
+claude/skills/                3 team skills
 claude/hooks/                 guard.sh, critical-paths.sh
 templates/                    settings.json, critical-paths, release.md
 evals/                        tasks.json, run.sh, compare.mjs, report.mjs

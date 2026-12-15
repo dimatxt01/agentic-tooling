@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Personal setup: links the working agreement, roles, commands and skills into ~/.claude.
+# Personal setup: links the working agreement, orchestrator, roles, commands and skills into ~/.claude.
 # Safe to re-run. Backs up anything it replaces. Because these are links, `git pull` keeps you current.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -19,10 +19,11 @@ link() { # src dest
   ln -sfn "$1" "$2"
 }
 link "$ROOT/claude/working-agreement.md" "$HOME/.claude/CLAUDE.md"
+link "$ROOT/claude/orchestrator.md" "$HOME/.claude/orchestrator.md"
 for f in "$ROOT"/claude/agents/*.md;   do link "$f" "$HOME/.claude/agents/$(basename "$f")"; done
 for f in "$ROOT"/claude/commands/*.md; do link "$f" "$HOME/.claude/commands/$(basename "$f")"; done
 for d in "$ROOT"/claude/skills/*/;     do link "${d%/}" "$HOME/.claude/skills/$(basename "$d")"; done
-ok "working agreement, $(ls "$ROOT/claude/agents" | wc -l | tr -d ' ') roles, $(ls "$ROOT/claude/commands" | wc -l | tr -d ' ') commands, $(ls "$ROOT/claude/skills" | wc -l | tr -d ' ') skills"
+ok "working agreement, orchestrator, $(ls "$ROOT/claude/agents" | wc -l | tr -d ' ') roles, $(ls "$ROOT/claude/commands" | wc -l | tr -d ' ') commands, $(ls "$ROOT/claude/skills" | wc -l | tr -d ' ') skills"
 case ":$PATH:" in *":$ROOT/bin:"*) ok "agentic is on your PATH" ;;
   *) warn "add to ~/.zshrc:  export PATH=\"$ROOT/bin:\$PATH\"   (then: source ~/.zshrc)" ;; esac
 echo "Done. Next: agentic init <repo>"

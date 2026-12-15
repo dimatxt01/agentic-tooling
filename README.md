@@ -31,7 +31,12 @@ agentic eval [task]      run the agent evals; then `node evals/compare.mjs`
 | verifier | read, run | run checks, report facts |
 | releaser | read, run | pin SHA → gates → staging → **your yes** → deploy → check → auto-rollback |
 
-**Commands** (`claude/commands/`): `/plan <task>` · `/investigate <bug>` · `/review` · `/verify` · `/ship` (review → verify → commit → draft PR)
+**Commands** (`claude/commands/`): `/plan <task>` · `/investigate <bug>` · `/review` · `/verify` · `/ship` (review → verify → commit → draft PR) · `/delegate <task>` (split into parallel worker specs)
+
+**Orchestration** (`claude/orchestrator.md`): how an Orca coordinator (never edits code) and its workers
+share this loop. Coordinator: read-only research, one plan, owner OK, one worker per independent step
+in its own worktree. Worker: `/plan` → implementer → reviewer → verifier → `/ship`, owns its PR until
+green. Release goes to a separate release bot with an explicit owner go per change.
 
 **Skills** (`claude/skills/`): team know-how loaded when relevant: `root-cause-debugging`, `agent-tool-design`, `anti-slop` (vendored, see its `SOURCE.md`).
 
@@ -43,16 +48,17 @@ agentic eval [task]      run the agent evals; then `node evals/compare.mjs`
 **Evals** (`evals/`): run the agent on known bugs, grade with tests, fail on regression. See `evals/README.md`.
 
 ## Per repo
-Writes `AGENTS.md` + `CLAUDE.md` (repo commands auto-detected) only if missing. Fill in
-`.claude/critical-paths` and `.claude/release.md` per repo.
+Writes `AGENTS.md` + `CLAUDE.md` (repo commands auto-detected, plus an Orchestration pointer) only if missing. Fill in
+`.claude/critical-paths` and `.claude/release.md` (incl. the release-bot handoff) per repo.
 
 ## Layout
 ```
 install.sh                    personal setup
 bin/agentic                   the CLI: install / init / update / test / eval
 claude/working-agreement.md   the loop + rules (-> ~/.claude/CLAUDE.md)
+claude/orchestrator.md        coordinator + Orca workers (-> ~/.claude/, .claude/)
 claude/agents/                5 roles
-claude/commands/              5 commands
+claude/commands/              6 commands
 claude/skills/                3 team skills
 claude/hooks/                 guard.sh, critical-paths.sh
 templates/                    settings.json, critical-paths, release.md

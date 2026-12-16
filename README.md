@@ -31,7 +31,7 @@ agentic eval [task]      run the agent evals; then `node evals/compare.mjs`
 | verifier | read, run | run checks, report facts |
 | releaser | read, run | pin SHA → gates → staging → **your yes** → deploy → check → auto-rollback |
 
-**Commands** (`claude/commands/`): `/plan <task>` · `/investigate <bug>` · `/review` · `/verify` · `/ship` (review → verify → commit → draft PR) · `/delegate <task>` (split into parallel worker specs)
+**Commands** (`claude/commands/`): `/plan <task>` · `/investigate <bug>` · `/review` (your diff) · `/audit [path]` (bugs no test covers in existing code) · `/verify` · `/ship` (review → verify → commit → draft PR) · `/delegate <task>` (split into parallel worker specs)
 
 **Orchestration** (`claude/orchestrator.md`): how an Orca coordinator (never edits code) and its workers
 share this loop. Coordinator: read-only research, one plan, owner OK, one worker per independent step

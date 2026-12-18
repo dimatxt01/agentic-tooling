@@ -9,11 +9,14 @@ has() { node -e 'const s=require(process.argv[1]);process.exit((s.permissions[pr
 for rule in 'Read(.env)' 'Read(.env.*)' 'Read(**/secrets/**)' \
   'Bash(git reset --hard*)' 'Bash(git clean *)' 'Bash(git checkout -- *)' 'Bash(git restore *)' 'Bash(git stash drop*)' \
   'Bash(gh pr merge*)' 'Bash(git push --force*)' 'Bash(git push -f*)' 'Bash(npm publish*)' \
+  'Bash(git push *+*)' 'Bash(git push *--mirror*)' \
+  'Bash(gh api *-X PUT*merge*)' 'Bash(gh api *merge*-X PUT*)' 'Bash(gh api *--method PUT*merge*)' 'Bash(gh api *merge*--method PUT*)' \
   'Edit(/.claude/hooks/**)' 'Edit(/.claude/settings*.json)' 'Edit(/scripts/check.sh)' 'Edit(/tests/acceptance/**)'; do
   has "$TPL" deny "$rule"; ok $? "deny missing $rule"
 done
 node -e 'const a=require(process.argv[1]).permissions.allow;process.exit(a.some(r=>/^Bash\((\*|git push|git \*|gh \*)/.test(r))?1:0)' "$TPL"
 ok $? "allow has a broad rule (Bash(*), git push, git *, gh *)"
+has "$TPL" deny 'Bash(gh api *merge*)'; [ $? = 1 ]; ok $? "gh api deny also blocks reads like --jq .mergeable"
 
 # merge keeps the repo's own rules and is idempotent
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT

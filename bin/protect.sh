@@ -44,6 +44,8 @@ if [ "$apply" = 1 ]; then
   echo "applied branch protection to $slug@$branch (required check: $check)"
 else
   echo "# Branch protection for $slug@$branch. Nothing has been changed. Rerun with --apply to run it."
+  echo "# The PUT replaces the branch's whole existing protection, including any other required checks."
+  echo "# Check the current one first: gh api $endpoint"
   echo "gh api -X PUT $endpoint --input - <<'JSON'"
   printf '%s\n' "$body"
   echo "JSON"

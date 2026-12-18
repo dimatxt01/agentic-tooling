@@ -13,6 +13,7 @@ j() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const b=J
 out="$("$ROOT/bin/agentic" protect acme/web)"
 [ ! -e "$D/gh.calls" ]; ok $? "print mode called gh"
 [[ "$out" == *"repos/acme/web/branches/main/protection"* ]]; ok $? "wrong endpoint: $out"
+[[ "$out" == *"replaces the branch's whole existing protection"* ]]; ok $? "no warning that the PUT replaces existing protection"
 printf '%s\n' "$out" | body | j 'b.required_status_checks.strict&&b.required_status_checks.checks[0].context==="check"&&b.required_status_checks.checks[0].app_id===15368'; ok $? "required check not pinned to Actions"
 printf '%s\n' "$out" | body | j 'b.enforce_admins===true&&b.required_pull_request_reviews.require_code_owner_reviews===true&&b.required_conversation_resolution===true'; ok $? "admins, code owners or conversations not required"
 printf '%s\n' "$("$ROOT/bin/agentic" protect acme/web --solo --check ci/check)" | body | j 'b.required_pull_request_reviews.required_approving_review_count===0&&b.required_status_checks.checks[0].context==="ci/check"'; ok $? "--solo or --check ignored"

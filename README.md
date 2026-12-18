@@ -50,6 +50,10 @@ green. Release goes to a separate release bot with an explicit owner go per chan
 - `ci/ci.yml`: one job named `check` that runs `scripts/check.sh` on every PR, with no deploy secrets. `agentic protect` requires it by name
 
 ### What the guardrails don't cover
+- The local rules are not complete without `agentic protect --apply`. The deny rules and the guard hook only see the agent's command text; branch protection is what makes GitHub itself refuse a direct push to the default branch.
+- The Bash secrets check is partial: it only sees command text. The opt-in sandbox (`--sandbox`, below) is the real fix, because the OS then blocks what any spawned process reads.
+- CODEOWNERS is written once. Critical paths you add to `.claude/critical-paths` later must be added to `.github/CODEOWNERS` by hand.
+- Require the `check` job in branch protection only once the repo has `scripts/check.sh` (added in a later release); until then the job fails on every PR.
 - Bash rules match the command text only. `git checkout -- .` is denied, but `git checkout .` and `sh -c '...'` are not; those go to auto mode's classifier and the guard hook.
 - A Read rule covers `cat .env` because the command names the file. `grep -r`, `source .env`, a glob like `.env*`, or a script that opens the file get past it. The guard hook catches some of these, not all.
 - `Read(.env)` matches in every folder; `Read(/.env)` only at the root. `Read(.env.*)` covers `.env.production` and the like.

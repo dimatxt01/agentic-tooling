@@ -15,6 +15,8 @@ cd ~/code/my-repo && claude      # then: /plan <task>
 agentic install          personal setup (same as ./install.sh)
 agentic init <repo>      set up a repo: never overwrites your files, merges settings
 agentic update <repo>    refresh a repo's roles/commands/skills/hooks to the latest version
+agentic protect <repo>   print branch protection for the default branch; --apply runs it via gh
+agentic install --personal-settings [--sandbox]   opt-in: diff for ~/.claude/settings.json, written only on "y"
 agentic test             all free checks (what CI runs)
 agentic eval [task]      run the agent evals; then `node evals/compare.mjs`
 ```
@@ -41,9 +43,31 @@ green. Release goes to a separate release bot with an explicit owner go per chan
 **Skills** (`claude/skills/`): team know-how loaded when relevant: `root-cause-debugging`, `agent-tool-design`, `anti-slop` (vendored, see its `SOURCE.md`).
 
 **Guardrails** (per repo, in `.claude/`):
-- `settings.json`: allow tests/diffs, ask before push/install, deny secrets/force-push/publish (deny always wins)
+- `settings.json`: allow tests/diffs, ask before push/install. Deny secrets, discarding work (`reset --hard`, `clean`, `checkout --`, `restore`, `stash drop`), merging, force-push and publish. Deny edits to the hooks, the settings, `scripts/check.sh` and `tests/acceptance/`, the files that decide what passes (deny always wins)
 - `hooks/guard.sh`: blocks push to main, force-push, `rm -rf ~`, reading `.env`
 - `hooks/critical-paths.sh` + `critical-paths`: any edit to a listed path (payments, auth, infra...) stops and asks a human
+- `.github/CODEOWNERS` (written by init if missing): `.claude/`, `.github/`, `scripts/check.sh`, `tests/acceptance/` and the critical paths. Replace `@OWNER`
+- `ci/ci.yml`: one job named `check` that runs `scripts/check.sh` on every PR, with no deploy secrets. `agentic protect` requires it by name
+
+### What the guardrails don't cover
+- Bash rules match the command text only. `git checkout -- .` is denied, but `git checkout .` and `sh -c '...'` are not; those go to auto mode's classifier and the guard hook.
+- A Read rule covers `cat .env` because the command names the file. `grep -r`, `source .env`, a glob like `.env*`, or a script that opens the file get past it. The guard hook catches some of these, not all.
+- `Read(.env)` matches in every folder; `Read(/.env)` only at the root. `Read(.env.*)` covers `.env.production` and the like.
+- Edit rules stop the Edit tool, not a shell write such as `sed -i`. CODEOWNERS and the required CI job are what stop a changed check from merging.
+- `git push` asks in the repo settings. In a cloud session that means waiting for you, so if you run cloud sessions, move it to your own settings.
+- Project threads in the cloud do not load the repo's deny rules or hooks. There, CI and branch protection are the guard.
+
+### Personal settings (opt-in)
+`agentic install --personal-settings` proposes changes to `~/.claude/settings.json`, shows the diff and writes only on "y", keeping a backup. It sets:
+- auto mode as the default (never `bypassPermissions`);
+- `autoMode` lists that keep `"$defaults"`, with your GitHub orgs as trusted (`AGENTIC_GITHUB_ORGS=org1,org2`, or replace the placeholder);
+- production deploys, database migrations and production data writes only on explicit request;
+- no code sent to third-party services;
+- no reading `~/.ssh` or `~/.aws`.
+
+Add `--sandbox` to also turn on the OS sandbox for shell commands (strict: no unsandboxed retries, fail if unavailable).
+Git over SSH stops working because keys are blocked, so push yourself or use HTTPS with a repo-scoped token. Try it for
+one session first: `claude --settings templates/sandbox-settings.json`. It is not a security boundary.
 
 **Evals** (`evals/`): run the agent on known bugs, grade with tests, fail on regression. See `evals/README.md`.
 
@@ -54,14 +78,14 @@ Writes `AGENTS.md` + `CLAUDE.md` (repo commands auto-detected, plus an Orchestra
 ## Layout
 ```
 install.sh                    personal setup
-bin/agentic                   the CLI: install / init / update / test / eval
+bin/agentic                   the CLI: install / init / update / protect / test / eval
 claude/working-agreement.md   the loop + rules (-> ~/.claude/CLAUDE.md)
 claude/orchestrator.md        coordinator + Orca workers (-> ~/.claude/, .claude/)
 claude/agents/                5 roles
 claude/commands/              8 commands
 claude/skills/                3 team skills
 claude/hooks/                 guard.sh, critical-paths.sh
-templates/                    settings.json, critical-paths, release.md
+templates/                    settings.json, critical-paths, release.md, CODEOWNERS, personal-settings.json, sandbox-settings.json
 evals/                        tasks.json, run.sh, compare.mjs, report.mjs
 test.sh, test/                free checks (CI runs ./test.sh)
 ci/ci.yml                     copy to .github/workflows/

@@ -1,0 +1,7 @@
+# Files that decide what passes. Their changes need a code owner's review once branch protection
+# requires it (agentic protect). Replace @OWNER with a GitHub user or @org/team.
+/.claude/            @OWNER
+/.github/            @OWNER
+/scripts/check.sh    @OWNER
+/tests/acceptance/   @OWNER
+# Critical paths, from .claude/critical-paths:

@@ -1,20 +1,21 @@
 ---
-description: Split a task into independent steps with a worker spec for each. No edits.
+description: Split a task into independent steps, each with a worker brief. No edits.
 argument-hint: <task>
 ---
 Task: $ARGUMENTS
 
-Follow `.claude/orchestrator.md` (or `~/.claude/orchestrator.md`). Use read-only `planner` subagents
-to map the code; run them in parallel when the questions are independent. Then return:
+Follow `.claude/orchestrator.md` (or `~/.claude/orchestrator.md`). Use read-only `planner` subagents to map
+the code, in parallel when the questions are independent. Then return:
 
-1. Goal in 2 lines and what "done" means for the whole task.
-2. Steps, each small enough for one worker and one PR. Say which run in parallel and which wait
-   for another step (and which one).
-3. For each step, a worker spec:
+1. The goal in two lines and what "done" means for the whole task.
+2. The steps, each small enough for one worker and one PR. Say which run in parallel, and which wait for
+   another step (name it). Never put two steps on the same files in parallel.
+3. A brief for each step:
    - **Goal**: one sentence.
    - **Files**: the files it may change.
-   - **Proof**: the failing test that proves it.
-   - **Critical paths**: any `.claude/critical-paths` entries it touches, or "none".
-   - **Done means**: draft PR open, checks green, review asks answered, test output reported.
+   - **Proof**: the check that shows it is done.
+   - **Decided already**: any choice the worker must not reopen, or "none".
+   - **Critical paths**: any `.claude/critical-paths` entry it touches, or "none".
 
-Steps that touch critical paths need the owner's OK before dispatch. Then STOP and wait for my OK.
+If a step touches a critical path or cannot be undone, stop and wait for the owner's OK. Otherwise go ahead
+and report what you dispatched.

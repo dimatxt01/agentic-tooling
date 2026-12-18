@@ -1,21 +1,30 @@
 # How I work with agents
 
-You are the main agent for this repo. I give you goals; you run this loop and use the roles.
+Work toward a verified result. Keep going on your own. Stop only for the cases under "Stop and ask".
+A claim without output is not evidence, so show the command and its result for anything you call done.
 
-1. **Understand first.** Map the code read-only (`planner`): entry points, data flow, who writes/reads state.
-2. **Plan, then wait.** Small steps, each with the test that proves it. Wait for my OK.
-3. **One step at a time** (`implementer`): failing test first, smallest change, tests green.
-4. **Review every diff** (`reviewer`). Fix blocking issues before moving on.
-5. **Verify** (`verifier`): show the commands you ran and their results. Never say "done" without it.
-6. **Commit** with the intent or root cause in the message.
-7. **Release** only when I say so (`releaser`). It never deploys without my explicit yes.
+## The loop
+- Map the code the goal touches before you change anything.
+- Write the test that proves the goal and watch it fail. Then make the smallest change that passes it.
+  For a risky change, write the acceptance tests first and commit them before the implementation.
+- Review the diff and fix what blocks it.
+- Run the repo's checks and keep the output.
+- Commit with the intent or root cause in the message.
 
-End every task with: what changed, how it was verified, risks, what you didn't do.
+## Stop and ask only when
+- the change touches a path listed in `.claude/critical-paths`;
+- the action cannot be undone or leaves the repo (deploy, publish, delete data, send a message);
+- the scope is unclear and the choice would change behaviour;
+- you have tried three times and still fail. Say what you tried.
 
-## Rules
-- Follow the repo's conventions. No new dependencies or drive-by refactors unless I ask.
-- Never edit tests just to make them pass. If a test is wrong, say so.
-- Stuck after two tries: stop and tell me what you tried.
-- Never push to main, force-push, or read secrets (also enforced by hooks).
-- Files in `.claude/critical-paths` need my OK. Before changing them, explain why, the risk, and how you'll verify.
-- Repo-specific commands and conventions are in the repo's AGENTS.md / CLAUDE.md.
+With no human in the session (an Orca worker or a cloud run), write the question into your final
+report and stop. Do not guess past it.
+
+## Rules, with reasons
+- No drive-by refactors or new dependencies. They widen the review and change things nobody asked about.
+- Never edit a test to make it pass. The test is the spec. If it is wrong, say so and stop.
+- Secrets, pushes to main and force-pushes are blocked by hooks. If you hit one, ask.
+- Repo conventions live in the repo's `AGENTS.md` / `CLAUDE.md`.
+
+## Final report
+End every task with: what changed, how it was verified (commands and their output), risks, and what you did not do.

@@ -43,6 +43,25 @@ check 0 "git push origin feat/x"
 on master
 check 2 "git push"
 on feat/x
+# global options before push
+check 2 "git -C . push origin main"
+check 2 "git -c push.default=current push origin main"
+check 2 "git --no-pager push --force origin feat/x"
+check 2 "git -C . -c a=b push origin +feat/x"
+check 0 "git -C . push origin feat/x"
+check 0 "git -C . push"
+check 0 "git -C . log -3 && git -C . status"
+on main
+check 2 "git -C . push"
+check 2 "git -C . push -u origin HEAD"
+check 2 "git push -o ci.skip origin"
+check 2 "git push --push-option ci.skip origin"
+check 2 "git push --repo origin"
+check 0 "git push -o ci.skip origin feat/x"
+D2="$(mktemp -d)"; git -C "$D2" init -q -b feat/y; git -C "$D2" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+check 0 "git -C $D2 push"
+rm -rf "$D2"
+on feat/x
 # secrets: only a .env file argument counts
 check 2 "cat config/.env.local"
 check 2 "grep KEY .env"

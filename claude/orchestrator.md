@@ -11,7 +11,8 @@ and follows the working agreement.
 - At most 3 workers at once. Never two on the same files: their edits collide.
 - One heavy run at a time on a shared machine (browser, simulator, full test suite, dev server).
   Several at once exhaust its memory.
-- Owner OK only for critical paths, irreversible actions, and production changes. For anything else, decide and say what you decided.
+- Owner OK only for critical paths, irreversible actions, and production changes. For a critical path,
+  the ask says why, the risk, and how you will verify it. For anything else, decide and say what you decided.
 - Long or heavy work goes to a cloud session when the account has one. It keeps running with the laptop closed.
 - A report that has no check output goes back to the worker.
 

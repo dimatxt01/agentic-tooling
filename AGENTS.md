@@ -5,7 +5,7 @@ The working agreement and roles (planner, implementer, reviewer, verifier, relea
 agentic-tooling (global ~/.claude and this repo's .claude/). This file is only what's specific to THIS repo.
 
 ## Commands
-- (no package.json scripts found: add your commands)
+- `./test.sh`: all checks (config, hooks, init); CI runs the same
 
 ## Layout
 - `bin/`

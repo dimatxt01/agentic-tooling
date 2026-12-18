@@ -1,20 +1,28 @@
 #!/usr/bin/env bash
 # agentic: one command for everything in agentic-tooling.
 #   agentic install            personal setup: link working agreement, roles, commands, skills into ~/.claude
+#   agentic install --personal-settings [--sandbox]   opt-in: show a diff for ~/.claude/settings.json, write on "y"
 #   agentic init <repo>        set up a repo (never overwrites your files, merges settings)
 #   agentic update <repo>      refresh a repo's roles/commands/skills/hooks to the latest version
+#   agentic protect <repo>     print branch protection for the default branch (--apply runs it via gh)
 #   agentic test               run all free checks (what CI runs)
 #   agentic eval [task...]     run agent evals, then: node evals/compare.mjs
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")/.." && pwd)"
 cmd="${1:-help}"; shift || true
 case "$cmd" in
-  install) exec "$ROOT/install.sh" ;;
+  install)
+    if [ "${1:-}" = --personal-settings ]; then
+      tpl=("$ROOT/templates/personal-settings.json"); [ "${2:-}" = --sandbox ] && tpl+=("$ROOT/templates/sandbox-settings.json")
+      exec node "$ROOT/bin/lib-personal-settings.mjs" "${AGENTIC_CLAUDE_DIR:-$HOME/.claude}/settings.json" "${tpl[@]}"
+    fi
+    exec "$ROOT/install.sh" ;;
+  protect) exec "$ROOT/bin/protect.sh" "$@" ;;
   test)    exec "$ROOT/test.sh" ;;
   eval)    exec "$ROOT/evals/run.sh" "$@" ;;
   init)    UPDATE=0 ;;
   update)  UPDATE=1 ;;
-  *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac
 REPO="$(cd "${1:?usage: agentic $cmd <repo-path>}" && pwd)"
 VERSION="$(git -C "$ROOT" describe --tags --always 2>/dev/null || echo dev)"
@@ -76,6 +84,18 @@ chmod +x "$REPO"/.claude/hooks/*.sh
 copy "$ROOT/templates/critical-paths" "$REPO/.claude/critical-paths"
 echo "$VERSION" > "$REPO/.claude/agentic-tooling.version"
 copy "$ROOT/templates/release.md"  "$REPO/.claude/release.md"
+
+# CODEOWNERS: the files that decide what passes, plus this repo's critical paths. Written only if missing.
+codeowners() {
+  cat "$ROOT/templates/CODEOWNERS"
+  while IFS= read -r p || [ -n "$p" ]; do
+    p="${p%%#*}"; p="$(echo "$p" | xargs)"; [ -z "$p" ] && continue
+    case "$p" in .claude/*) continue ;; '**/'*) ;; */\*) p="/${p%\*}**" ;; *) p="/$p" ;; esac
+    printf '%-20s @OWNER\n' "$p"
+  done < "$REPO/.claude/critical-paths"
+}
+if [ -e "$REPO/.github/CODEOWNERS" ]; then echo "  keep  .github/CODEOWNERS"
+else mkdir -p "$REPO/.github"; codeowners > "$REPO/.github/CODEOWNERS"; echo "  add   .github/CODEOWNERS (replace @OWNER)"; fi
 node "$ROOT/bin/lib-merge-settings.mjs" "$REPO/.claude/settings.json" "$ROOT/templates/settings.json"
 
 echo "Done. Review, then: git add CLAUDE.md AGENTS.md .claude && git commit -m 'chore: agentic-tooling'"

@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "defaultMode": "auto",
+    "deny": ["Read(~/.ssh/**)", "Read(~/.aws/**)"]
+  },
+  "autoMode": {
+    "environment": ["$defaults", "Source control: the <your-github-org> org on GitHub and every repo under it"],
+    "allow": ["$defaults"],
+    "soft_deny": [
+      "$defaults",
+      "Deploying to production needs an explicit request in this conversation",
+      "Running database migrations needs an explicit request in this conversation",
+      "Writing to production data needs an explicit request in this conversation"
+    ],
+    "hard_deny": ["$defaults", "Sending source code to third-party services (review, paste or upload sites) is never allowed"]
+  }
+}

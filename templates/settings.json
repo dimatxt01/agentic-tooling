@@ -2,7 +2,24 @@
   "permissions": {
     "allow": ["Bash(npm test:*)", "Bash(npm run typecheck:*)", "Bash(npm run lint:*)", "Bash(git diff:*)", "Bash(git status:*)", "Bash(git log:*)"],
     "ask": ["Bash(git push:*)", "Bash(npm install:*)"],
-    "deny": ["Read(./.env)", "Read(./.env.*)", "Read(./**/secrets/**)", "Bash(git push --force:*)", "Bash(npm publish:*)"]
+    "deny": [
+      "Read(./.env)", "Read(./.env.*)", "Read(./**/secrets/**)",
+      "Read(.env)", "Read(.env.*)", "Read(**/secrets/**)",
+      "Bash(git reset --hard*)", "Bash(git * --hard*)",
+      "Bash(git clean *)",
+      "Bash(git checkout -- *)",
+      "Bash(git restore *)",
+      "Bash(git stash drop*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *-X PUT*merge*)", "Bash(gh api *merge*-X PUT*)", "Bash(gh api *--method PUT*merge*)", "Bash(gh api *merge*--method PUT*)",
+      "Bash(git push --force:*)", "Bash(git push --force*)", "Bash(git push *--force*)", "Bash(git push -f*)", "Bash(git push * -f*)",
+      "Bash(git push *+*)", "Bash(git push *--mirror*)",
+      "Bash(npm publish:*)", "Bash(npm publish*)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)",
+      "Edit(/scripts/check.sh)",
+      "Edit(/tests/acceptance/**)"
+    ]
   },
   "hooks": {
     "PreToolUse": [

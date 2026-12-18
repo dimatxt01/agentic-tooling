@@ -13,12 +13,14 @@ for (const kind of ['allow', 'ask', 'deny']) {
 }
 
 cur.hooks ??= {};
-cur.hooks.PreToolUse ??= [];
-for (const entry of add.hooks.PreToolUse) {
-  const script = entry.hooks[0].command.split('/').pop().replace(/"/g, '');
-  if (!JSON.stringify(cur.hooks.PreToolUse).includes(script)) {
-    cur.hooks.PreToolUse.push(entry);
-    changes.push(`hook ${script}`);
+for (const [event, entries] of Object.entries(add.hooks ?? {})) {
+  cur.hooks[event] ??= [];
+  for (const entry of entries) {
+    const script = entry.hooks[0].command.split('/').pop().replace(/"/g, '');
+    if (!JSON.stringify(cur.hooks[event]).includes(script)) {
+      cur.hooks[event].push(entry);
+      changes.push(`hook ${script}`);
+    }
   }
 }
 

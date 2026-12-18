@@ -22,7 +22,9 @@ if [[ "$cmd" =~ git(($gopt)*)[[:space:]]+push([^\;\&\|]*) ]]; then
     case "$w" in -o|--push-option|--repo) skip=1 ;; -*) ;; *) args+=("$w") ;; esac
   done
   if [ "${#args[@]}" -lt 2 ] || [[ " ${args[*]} " == *" HEAD "* ]]; then
-    cur="$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+    # a quoted, variable or ~ path can't be resolved here: fail closed, not open
+    cur=""; [[ "$dir" =~ [\"\'\$\`~] ]] || cur="$(git -C "$dir" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+    [ -n "$cur" ] || block "can't tell which branch this pushes. Name it: git push origin <branch>."
     [[ "$cur" == main || "$cur" == master ]] && block "push from $cur. Push a branch and open a PR."
   fi
 fi

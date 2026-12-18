@@ -62,6 +62,14 @@ D2="$(mktemp -d)"; git -C "$D2" init -q -b feat/y; git -C "$D2" -c user.email=t@
 check 0 "git -C $D2 push"
 rm -rf "$D2"
 on feat/x
+# no target and a -C folder that can't be resolved: block and ask for an explicit branch
+check 2 "git -C \"\$HOME/repo\" push"
+check 2 "git -C '/tmp/x' push"
+check 2 "git -C \$REPO push"
+check 2 "git -C ~/code/app push -u origin HEAD"
+check 2 "git -C /no/such/dir push"
+check 0 "git -C \$REPO push origin feat/x"
+check 0 "git -C ~/code/app push -u origin feat/x"
 # secrets: only a .env file argument counts
 check 2 "cat config/.env.local"
 check 2 "grep KEY .env"

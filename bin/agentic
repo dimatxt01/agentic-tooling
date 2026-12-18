@@ -47,6 +47,7 @@ The working agreement and roles (planner, implementer, reviewer, verifier, relea
 agentic-tooling (global ~/.claude and this repo's .claude/). This file is only what's specific to THIS repo.
 
 ## Commands
+- \`scripts/check.sh\`: typecheck, lint and unit tests. The Stop hook and CI run it.
 $scripts
 
 ## Layout
@@ -80,10 +81,18 @@ while IFS= read -r f; do managed "$ROOT/$f" "$REPO/.claude/skills/${f#claude/ski
 managed "$ROOT/claude/orchestrator.md" "$REPO/.claude/orchestrator.md"
 managed "$ROOT/claude/hooks/guard.sh" "$REPO/.claude/hooks/guard.sh"
 managed "$ROOT/claude/hooks/critical-paths.sh" "$REPO/.claude/hooks/critical-paths.sh"
+managed "$ROOT/claude/hooks/agentic-on-stop.sh" "$REPO/.claude/hooks/agentic-on-stop.sh"
 chmod +x "$REPO"/.claude/hooks/*.sh
 copy "$ROOT/templates/critical-paths" "$REPO/.claude/critical-paths"
 echo "$VERSION" > "$REPO/.claude/agentic-tooling.version"
 copy "$ROOT/templates/release.md"  "$REPO/.claude/release.md"
+copy "$ROOT/templates/skills/verify/SKILL.md" "$REPO/.claude/skills/verify/SKILL.md"
+copy "$ROOT/templates/REVIEW.md" "$REPO/REVIEW.md"
+
+# scripts/check.sh: generated from the detected stack, written only if missing (the repo owns it)
+if [ -e "$REPO/scripts/check.sh" ]; then echo "  keep  scripts/check.sh"
+else mkdir -p "$REPO/scripts"; node "$ROOT/bin/lib-check-sh.mjs" "$REPO" "$ROOT/templates/check.sh" > "$REPO/scripts/check.sh"
+  chmod +x "$REPO/scripts/check.sh"; echo "  add   scripts/check.sh (from the detected stack; fill in any TODO)"; fi
 
 # CODEOWNERS: the files that decide what passes, plus this repo's critical paths. Written only if missing.
 codeowners() {

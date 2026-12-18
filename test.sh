@@ -10,3 +10,6 @@ bash test/settings.test.sh
 bash test/personal-settings.test.sh
 bash test/codeowners.test.sh
 bash test/protect.test.sh
+bash test/check-sh.test.sh
+bash test/on-stop.test.sh
+bash test/update.test.sh

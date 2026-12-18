@@ -18,6 +18,9 @@ node -e 'const a=require(process.argv[1]).permissions.allow;process.exit(a.some(
 ok $? "allow has a broad rule (Bash(*), git push, git *, gh *)"
 has "$TPL" deny 'Bash(gh api *merge*)'; [ $? = 1 ]; ok $? "gh api deny also blocks reads like --jq .mergeable"
 
+node -e 'const s=require(process.argv[1]);const h=s.hooks.Stop[0].hooks[0];process.exit(h.command.includes("on-stop.sh")&&h.timeout>0?0:1)' "$TPL"
+ok $? "Stop hook missing or without a timeout"
+
 # merge keeps the repo's own rules and is idempotent
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 printf '{"permissions":{"allow":["Bash(make test)"],"deny":["Read(./config/prod.key)"]},"model":"x"}\n' > "$T/s.json"

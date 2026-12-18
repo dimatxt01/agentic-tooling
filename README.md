@@ -46,14 +46,21 @@ green. Release goes to a separate release bot with an explicit owner go per chan
 - `settings.json`: allow tests/diffs, ask before push/install. Deny secrets, discarding work (`reset --hard`, `clean`, `checkout --`, `restore`, `stash drop`), merging, force-push and publish. Deny edits to the hooks, the settings, `scripts/check.sh` and `tests/acceptance/`, the files that decide what passes (deny always wins)
 - `hooks/guard.sh`: blocks push to main, force-push, `rm -rf ~`, reading `.env`
 - `hooks/critical-paths.sh` + `critical-paths`: any edit to a listed path (payments, auth, infra...) stops and asks a human
-- `.github/CODEOWNERS` (written by init if missing): `.claude/`, `.github/`, `scripts/check.sh`, `tests/acceptance/` and the critical paths. Replace `@OWNER`
+- `.github/CODEOWNERS` (written by init if missing): `.claude/`, `.github/`, `scripts/check.sh`, `tests/acceptance/`, `REVIEW.md` and the critical paths. Replace `@OWNER`
 - `ci/ci.yml`: one job named `check` that runs `scripts/check.sh` on every PR, with no deploy secrets. `agentic protect` requires it by name
+
+**Checks and review** (per repo; the repo owns these files, init and update never overwrite them):
+- `scripts/check.sh`: typecheck, lint and unit tests for the detected stack (Node with npm/pnpm/yarn/bun, Expo/React Native, iOS, Android, Python, Go, Rust), installing dependencies only when missing. It lists what failed and exits non-zero. Slow checks (e2e, screenshots, simulators) stay in CI. Fill in any `TODO` it prints; with no stack detected it is all TODO and passes.
+- `hooks/on-stop.sh` (Stop hook, managed): the agent can't finish a turn while `scripts/check.sh` fails. It gets the last 80 lines and is told to say what blocks it rather than work around a check. After three failures in a row it may stop, with a warning. It skips when nothing changed since the last pass. It runs on your machine, outside any sandbox.
+- `.claude/skills/verify/SKILL.md`: how to run the app headless with test data and exercise a change, with hints for web, API and mobile. Fill in the exact commands. `/verify` and `/ship` follow it.
+- `REVIEW.md`: what failure means in this repo, evidence rules, nit cap, one round. The `reviewer` reads it from the default branch, so a PR can't change its own review rules.
+- Acceptance tests go in `tests/acceptance/`. Commit them before the implementation; the deny rules and CODEOWNERS lock them.
 
 ### What the guardrails don't cover
 - The local rules are not complete without `agentic protect --apply`. The deny rules and the guard hook only see the agent's command text; branch protection is what makes GitHub itself refuse a direct push to the default branch.
 - The Bash secrets check is partial: it only sees command text. The opt-in sandbox (`--sandbox`, below) is the real fix, because the OS then blocks what any spawned process reads.
 - CODEOWNERS is written once. Critical paths you add to `.claude/critical-paths` later must be added to `.github/CODEOWNERS` by hand.
-- Require the `check` job in branch protection only once the repo has `scripts/check.sh` (added in a later release); until then the job fails on every PR.
+- Require the `check` job in branch protection only once the repo has `scripts/check.sh` (`agentic update` adds it); until then the job fails on every PR.
 - Bash rules match the command text only. `git checkout -- .` is denied, but `git checkout .` and `sh -c '...'` are not; those go to auto mode's classifier and the guard hook.
 - A Read rule covers `cat .env` because the command names the file. `grep -r`, `source .env`, a glob like `.env*`, or a script that opens the file get past it. The guard hook catches some of these, not all.
 - `Read(.env)` matches in every folder; `Read(/.env)` only at the root. `Read(.env.*)` covers `.env.production` and the like.
@@ -88,8 +95,8 @@ claude/orchestrator.md        coordinator + Orca workers (-> ~/.claude/, .claude
 claude/agents/                5 roles
 claude/commands/              8 commands
 claude/skills/                3 team skills
-claude/hooks/                 guard.sh, critical-paths.sh
-templates/                    settings.json, critical-paths, release.md, CODEOWNERS, personal-settings.json, sandbox-settings.json
+claude/hooks/                 guard.sh, critical-paths.sh, on-stop.sh
+templates/                    settings.json, critical-paths, release.md, CODEOWNERS, check.sh, REVIEW.md, skills/verify, personal and sandbox settings
 evals/                        tasks.json, run.sh, compare.mjs, report.mjs
 test.sh, test/                free checks (CI runs ./test.sh)
 ci/ci.yml                     copy to .github/workflows/

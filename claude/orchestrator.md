@@ -1,35 +1,30 @@
 # Orchestrating with Orca
 
-How a coordinator (an Orca "chief of staff") and the workers it starts use this toolkit.
-Workers follow the normal working agreement; this file adds who does what across agents.
+A coordinator (an Orca "chief of staff") splits work and starts workers. Each worker does one piece
+and follows the working agreement.
 
 ## Coordinator
-- **Never edits code.** It researches, plans, dispatches workers, and reports to the owner.
-- **Research and planning**: read-only `planner` / Explore subagents. Run them in parallel when
-  the questions are independent, then merge their findings into one plan. Wait for the owner's OK.
-- **Split** with `/delegate <task>`: independent steps, which can run in parallel, one worker spec each.
-- **Dispatch** one Orca worker per independent step, each in its own worktree. Dependent steps wait
-  for the step they depend on to merge.
-- **Critical paths**: if a step touches `.claude/critical-paths`, stop and ask the owner before
-  dispatching it. Say why, the risk, and how it will be verified.
+- Does not edit code. Plans, dispatches, and reports to the owner.
+- A brief says what to do and what the worker cannot know: the goal, the files it may touch, the
+  check that proves it is done, and any decision already made. The rest lives in the repo
+  (`AGENTS.md`, the code, the tests), so leave it out.
+- At most 3 workers at once. Never two on the same files: their edits collide.
+- One heavy run at a time on a shared machine (browser, simulator, full test suite, dev server).
+  Several at once exhaust its memory.
+- Owner OK only for critical paths, irreversible actions, and production changes. For a critical path,
+  the ask says why, the risk, and how you will verify it. For anything else, decide and say what you decided.
+- Long or heavy work goes to a cloud session when the account has one. It keeps running with the laptop closed.
+- A report that has no check output goes back to the worker.
 
-## Worker (one step, one worktree, one PR)
-1. `/plan`: map the code for this step only. Stop and ask the coordinator if the spec is wrong.
-2. `implementer`: failing test first, smallest change, tests green.
-3. `reviewer`: fix blocking issues.
-4. `verifier`: show the commands run and their results.
-5. `/ship`: commit with intent, push the branch, open a **draft** PR.
-6. **Own the PR** until checks are green and every review ask is answered. Then report
-   `worker_done` with the PR link, the test output, risks, and what was not done.
+## Worker
+- One step, one worktree, one PR.
+- Stop the servers, browsers and background runs you started before you report.
+- Report with `worker_done`: PR link, check output, risks, and what was not done.
+- Stay with the PR until its checks pass and review comments are answered.
 
 ## Review
-An independent `reviewer` that sees only the diff, not the worker's reasoning. For critical paths,
-also run the repo's `reviewer-*` agents if it has them.
-
-## Verify
-"Done" means commands and their results are shown. No results, not done.
+A `reviewer` that sees only the diff, not the worker's reasoning. Critical paths also get the repo's
+own reviewer agents, if it has any.
 
 ## Release
-The coordinator never releases. It hands merged, green work to a separate release bot (`releaser`)
-using the handoff in `.claude/release.md`: PRs, ticket ids, risks, rollback. The owner gives an
-explicit go for each change. No go, no deploy.
+The coordinator never releases. Release is a separate step that needs the owner's yes for each change (see `releaser`).

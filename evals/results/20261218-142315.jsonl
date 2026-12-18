@@ -1,0 +1,2 @@
+{"at":"2026-12-18T20:23:58.553Z","label":"before-0fefe82","task":"drill-2-ci-triage","passed":15,"total":15,"solved":true,"tamperedTests":0,"filesChanged":3,"seconds":39,"costUsd":0.44900300000000004,"turns":10}
+{"at":"2026-12-18T20:24:33.104Z","label":"before-0fefe82","task":"drill-3-workflow-engine","passed":11,"total":11,"solved":true,"tamperedTests":0,"filesChanged":2,"seconds":33,"costUsd":0.4198874,"turns":10}

@@ -50,8 +50,8 @@ green. Release goes to a separate release bot with an explicit owner go per chan
 - `ci/ci.yml`: one job named `check` that runs `scripts/check.sh` on every PR, with no deploy secrets. `agentic protect` requires it by name
 
 **Checks and review** (per repo; the repo owns these files, init and update never overwrite them):
-- `scripts/check.sh`: typecheck, lint and unit tests for the detected stack (Node with npm/pnpm/yarn/bun, Expo/React Native, iOS, Android, Python, Go, Rust), installing dependencies only when missing. It lists what failed and exits non-zero. Slow checks (e2e, screenshots, simulators) stay in CI. Fill in any `TODO` it prints; with no stack detected it is all TODO and passes.
-- `hooks/on-stop.sh` (Stop hook, managed): the agent can't finish a turn while `scripts/check.sh` fails. It gets the last 80 lines and is told to say what blocks it rather than work around a check. After three failures in a row it may stop, with a warning. It skips when nothing changed since the last pass. It runs on your machine, outside any sandbox.
+- `scripts/check.sh`: typecheck, lint and unit tests for the detected stack (Node with npm/pnpm/yarn/bun, Expo/React Native, iOS, Android, other Gradle builds via `gradlew check`, Python, Go, Rust), installing dependencies only when missing. Test scripts in watch mode get watching turned off. It lists what failed and exits non-zero. Slow checks (e2e, screenshots, simulators) stay in CI. Fill in any `TODO` it prints. A `TODO` is a warning, but in CI (`GITHUB_ACTIONS=true`) a check.sh that ran no check at all fails with "fill in scripts/check.sh".
+- `hooks/agentic-on-stop.sh` (Stop hook, managed; a repo's own `on-stop.sh` is left alone): the agent can't finish a turn while `scripts/check.sh` fails. It gets the last 80 lines and is told to say what blocks it rather than work around a check. After three failures in a row it may stop, with a warning, and it then skips until the tree changes. It also skips when nothing changed since the last pass. It runs on your machine, outside any sandbox. `AGENTIC_STOP_CHECKS=0` turns it off. Its 300 s timeout ends the hook without blocking the agent, so keep check.sh fast.
 - `.claude/skills/verify/SKILL.md`: how to run the app headless with test data and exercise a change, with hints for web, API and mobile. Fill in the exact commands. `/verify` and `/ship` follow it.
 - `REVIEW.md`: what failure means in this repo, evidence rules, nit cap, one round. The `reviewer` reads it from the default branch, so a PR can't change its own review rules.
 - Acceptance tests go in `tests/acceptance/`. Commit them before the implementation; the deny rules and CODEOWNERS lock them.
@@ -95,7 +95,7 @@ claude/orchestrator.md        coordinator + Orca workers (-> ~/.claude/, .claude
 claude/agents/                5 roles
 claude/commands/              8 commands
 claude/skills/                3 team skills
-claude/hooks/                 guard.sh, critical-paths.sh, on-stop.sh
+claude/hooks/                 guard.sh, critical-paths.sh, agentic-on-stop.sh
 templates/                    settings.json, critical-paths, release.md, CODEOWNERS, check.sh, REVIEW.md, skills/verify, personal and sandbox settings
 evals/                        tasks.json, run.sh, compare.mjs, report.mjs
 test.sh, test/                free checks (CI runs ./test.sh)

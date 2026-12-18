@@ -81,7 +81,7 @@ while IFS= read -r f; do managed "$ROOT/$f" "$REPO/.claude/skills/${f#claude/ski
 managed "$ROOT/claude/orchestrator.md" "$REPO/.claude/orchestrator.md"
 managed "$ROOT/claude/hooks/guard.sh" "$REPO/.claude/hooks/guard.sh"
 managed "$ROOT/claude/hooks/critical-paths.sh" "$REPO/.claude/hooks/critical-paths.sh"
-managed "$ROOT/claude/hooks/on-stop.sh" "$REPO/.claude/hooks/on-stop.sh"
+managed "$ROOT/claude/hooks/agentic-on-stop.sh" "$REPO/.claude/hooks/agentic-on-stop.sh"
 chmod +x "$REPO"/.claude/hooks/*.sh
 copy "$ROOT/templates/critical-paths" "$REPO/.claude/critical-paths"
 echo "$VERSION" > "$REPO/.claude/agentic-tooling.version"

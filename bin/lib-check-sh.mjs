@@ -26,6 +26,13 @@ if (has('package.json')) {
     bun: 'bun install --frozen-lockfile',
   }[pm];
   const runS = (s) => (pm === 'npm' && s === 'test' ? 'npm test' : `${pm} run ${s}`);
+  // a test script in watch mode never ends; turn watching off for this run
+  const testS = (s) => {
+    const body = scripts[s] ?? '';
+    if (/--watchAll(?![\w=-])/.test(body)) return `${runS(s)} -- --watchAll=false`;
+    if (/--watch(?![\w=-])/.test(body)) return `${runS(s)} -- --watch=false`;
+    return runS(s);
+  };
   const first = (...names) => names.find((n) => n in scripts);
   const lines = [`# Node (${pm})${mobileJs ? ', Expo / React Native: simulator, emulator and e2e runs (Detox, Maestro) stay in CI' : ''}`,
     `[ -d node_modules ] || run install ${install}`];
@@ -37,7 +44,7 @@ if (has('package.json')) {
   lines.push(lint ? `run lint ${runS(lint)}` : 'todo "lint command (no lint script in package.json)"');
   const noTest = /no test specified/.test(scripts.test ?? '');
   const test = first('test:unit', 'test-unit') ?? (scripts.test && !noTest ? 'test' : undefined);
-  lines.push(test ? `run unit-tests ${runS(test)}` : 'todo "unit test command (no test script in package.json)"');
+  lines.push(test ? `run unit-tests ${testS(test)}` : 'todo "unit test command (no test script in package.json)"');
   add(...lines);
 }
 
@@ -55,13 +62,18 @@ if (xdir !== undefined && !mobileJs) {
     `else run ios-build xcodebuild -quiet ${proj} -scheme "$SCHEME" -destination "generic/platform=iOS Simulator" build CODE_SIGNING_ALLOWED=NO; fi`);
 }
 
-// Android (native; Gradle inside an Expo / React Native app is left to CI)
+// Gradle: Android apps and libraries get unit tests plus Android lint; any other Gradle build (a Spring or
+// Kotlin server, a JVM library) gets `check`. Gradle inside an Expo / React Native app is left to CI.
 const gdir = ['', 'android'].find((d) => has(join(d, 'gradlew')) || has(join(d, 'build.gradle')) || has(join(d, 'build.gradle.kts')));
 if (gdir !== undefined && !mobileJs) {
   const g = has(join(gdir, 'gradlew')) ? `./${join(gdir, 'gradlew')}` : 'gradle';
   const p = gdir ? ` -p ${gdir}` : '';
-  add('# Android (Gradle): instrumented tests on an emulator stay in CI',
+  const buildFiles = ['', ...ls(gdir || '.').filter((n) => !n.startsWith('.'))]
+    .flatMap((d) => ['build.gradle', 'build.gradle.kts'].map((f) => join(gdir, d, f)));
+  const android = buildFiles.some((f) => /com\.android\.(application|library)|android\.(application|library)\b/.test(read(f)));
+  if (android) add('# Android (Gradle): instrumented tests on an emulator stay in CI',
     `run unit-tests ${g}${p} --quiet test`, `run lint ${g}${p} --quiet lint`);
+  else add('# Gradle (JVM): compile, tests and any configured static checks', `run check ${g}${p} --quiet check`);
 }
 
 // Python

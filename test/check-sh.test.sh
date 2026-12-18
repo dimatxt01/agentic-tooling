@@ -31,8 +31,18 @@ repo Package.swift
 expect swiftpm "run build swift build" "run unit-tests swift test"
 repo App.xcodeproj/project.pbxproj
 expect xcode 'SCHEME=""' "-project App.xcodeproj" 'todo "set SCHEME'
-repo gradlew settings.gradle.kts
+repo gradlew settings.gradle.kts app/build.gradle.kts; printf 'plugins {\n  id("com.android.application")\n}\n' > "$T/r/app/build.gradle.kts"
 expect android "run unit-tests ./gradlew --quiet test" "run lint ./gradlew --quiet lint"
+repo gradlew settings.gradle.kts build.gradle.kts; printf 'plugins {\n  id("org.springframework.boot") version "3.4.0"\n  kotlin("jvm")\n}\n' > "$T/r/build.gradle.kts"
+expect spring-kotlin "run check ./gradlew --quiet check"
+absent "--quiet lint" "spring/kotlin: Android lint does not exist outside Android builds"
+repo package-lock.json; pkg '{"dependencies":{"expo":"1"},"scripts":{"test":"jest --watchAll"}}'
+expect expo-watch "run unit-tests npm test -- --watchAll=false"
+repo pnpm-lock.yaml; pkg '{"scripts":{"test":"vitest --watch"}}'
+expect vitest-watch "run unit-tests pnpm run test -- --watch=false"
+repo package-lock.json; pkg '{"scripts":{"test":"jest --watchAll=false"}}'
+expect jest-no-watch "run unit-tests npm test"
+absent "--watchAll=false -- " "a script that already turns watching off should not get a second flag"
 repo pyproject.toml uv.lock tests/test_x.py; printf '[tool.ruff]\n[tool.mypy]\n' > "$T/r/pyproject.toml"
 expect python-uv "run install uv sync" "run typecheck uv run mypy ." "run lint uv run ruff check ." "run unit-tests uv run pytest -q"
 repo requirements.txt; printf 'pytest\n' > "$T/r/requirements.txt"
@@ -49,6 +59,7 @@ expect none 'todo "add the typecheck, lint and unit test commands'
 # run a generated script: failures listed, non-zero exit; then all green
 repo package-lock.json node_modules/.keep; pkg '{"scripts":{"typecheck":"true","lint":"true","test":"exit 3"}}'
 gen "$T/r" > "$T/r/check.sh"; mkdir -p "$T/r/scripts"; mv "$T/r/check.sh" "$T/r/scripts/check.sh"
+unset GITHUB_ACTIONS   # these runs check local behaviour; the CI cases set it explicitly
 out="$(bash "$T/r/scripts/check.sh" 2>&1)"; rc=$?
 [ "$rc" != 0 ]; ok $? "failing tests did not make check.sh exit non-zero"
 [[ "$out" == *"Failed: unit-tests"* ]]; ok $? "failures not listed: $out"
@@ -59,4 +70,10 @@ out="$(bash "$T/r/scripts/check.sh" 2>&1)"; ok $? "check.sh failed although ever
 repo README.md; mkdir -p "$T/r/scripts"; gen "$T/r" > "$T/r/scripts/check.sh"
 out="$(bash "$T/r/scripts/check.sh" 2>&1)"; ok $? "the TODO fallback should not fail"
 [[ "$out" == *"TODO (fill in scripts/check.sh)"* ]]; ok $? "TODO fallback not reported"
+out="$(GITHUB_ACTIONS=true bash "$T/r/scripts/check.sh" 2>&1)"; [ $? != 0 ]; ok $? "in CI, a check.sh that ran nothing should fail"
+[[ "$out" == *"fill in scripts/check.sh"* ]]; ok $? "CI failure should say to fill in scripts/check.sh"
+# partial TODOs stay warnings in CI as long as some check ran
+repo package-lock.json node_modules/.keep; pkg '{"scripts":{"test":"true"}}'; mkdir -p "$T/r/scripts"; gen "$T/r" > "$T/r/scripts/check.sh"
+out="$(GITHUB_ACTIONS=true bash "$T/r/scripts/check.sh" 2>&1)"; ok $? "in CI, partial TODOs should not fail: $out"
+[[ "$out" == *"TODO (fill in scripts/check.sh): lint command"* ]]; ok $? "partial TODO not reported"
 echo "$pass passed, $fail failed"; [ "$fail" = 0 ]

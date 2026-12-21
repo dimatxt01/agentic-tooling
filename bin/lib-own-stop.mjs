@@ -3,7 +3,9 @@ import { resolve, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const OURS = 'agentic-on-stop.sh';
-const RUNS_CHECK = /check\.sh/;
+const RUNS_CHECK = /(?:^|[^\w.-])scripts\/check\.sh(?![\w.-])/;
+
+const withoutComments = (text) => text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
 function scriptFiles(command, repo) {
   const expanded = command.replace(/\$\{?CLAUDE_PROJECT_DIR\}?/g, repo).replace(/["']/g, '');
@@ -19,7 +21,7 @@ export function ownStopRunningCheck(repo, settings) {
       if (!command || command.includes(OURS)) continue;
       if (RUNS_CHECK.test(command)) return command;
       for (const file of scriptFiles(command, repo)) {
-        if (RUNS_CHECK.test(readFileSync(file, 'utf8'))) return command;
+        if (RUNS_CHECK.test(withoutComments(readFileSync(file, 'utf8')))) return command;
       }
     }
   }

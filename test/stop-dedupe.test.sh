@@ -36,6 +36,21 @@ printf '#!/bin/sh\necho mine\n' > "$R/.claude/hooks/on-stop.sh"
 "$ROOT/bin/agentic" update "$R" >/dev/null
 [ -x "$R/.claude/hooks/agentic-on-stop.sh" ] && [ "$(ours "$R")" = 1 ]; ok $? "a Stop hook that does not run check.sh must not suppress ours"
 
+R="$(mkrepo health '{"hooks":[{"type":"command","command":"bash scripts/healthcheck.sh"}]}')"
+"$ROOT/bin/agentic" update "$R" >/dev/null
+[ -x "$R/.claude/hooks/agentic-on-stop.sh" ] && [ "$(ours "$R")" = 1 ]; ok $? "a Stop command running scripts/healthcheck.sh must not suppress ours"
+
+R="$(mkrepo comment '{"hooks":[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh"}]}')"
+printf '#!/bin/sh\n# TODO: maybe run scripts/check.sh\necho mine\n' > "$R/.claude/hooks/on-stop.sh"
+"$ROOT/bin/agentic" update "$R" >/dev/null
+[ -x "$R/.claude/hooks/agentic-on-stop.sh" ] && [ "$(ours "$R")" = 1 ]; ok $? "a comment mentioning scripts/check.sh must not suppress ours"
+
+for c in '\"$CLAUDE_PROJECT_DIR\"/scripts/check.sh' './scripts/check.sh --fast' 'npm ci \u0026\u0026 bash scripts/check.sh'; do
+  R="$(mkrepo "cmd-$RANDOM" "{\"hooks\":[{\"type\":\"command\",\"command\":\"$c\"}]}")"
+  "$ROOT/bin/agentic" update "$R" >/dev/null
+  [ ! -e "$R/.claude/hooks/agentic-on-stop.sh" ] && [ "$(ours "$R")" = 0 ]; ok $? "Stop command '$c' not detected as running scripts/check.sh"
+done
+
 R="$(mkrepo prior '{"hooks":[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/on-stop.sh"}]},{"hooks":[{"type":"command","command":"\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/agentic-on-stop.sh","timeout":300}]}')"
 cp "$R/.claude/settings.json" "$D/prior-settings"; cp "$ROOT/claude/hooks/agentic-on-stop.sh" "$R/.claude/hooks/agentic-on-stop.sh"; echo "# mine" >> "$R/.claude/hooks/agentic-on-stop.sh"
 cp "$R/.claude/hooks/agentic-on-stop.sh" "$D/prior-hook"

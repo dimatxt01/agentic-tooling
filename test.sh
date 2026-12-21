@@ -13,3 +13,4 @@ bash test/protect.test.sh
 bash test/check-sh.test.sh
 bash test/on-stop.test.sh
 bash test/update.test.sh
+bash test/stop-dedupe.test.sh
